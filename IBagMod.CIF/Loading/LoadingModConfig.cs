@@ -9,9 +9,10 @@ namespace IBagMod.CIF.Loading;
 public static class LoadingModConfig
 {
     /// <summary>
-    /// 
+    /// <param name="modNameAtModPath"> key: modName, value: modSavePath </param>
+    /// <param name="modNameAtModConfig"> key: modName, value: modLoadConfig </param>
     /// </summary>
-    /// <returns> key: name, value: config</returns>
+    /// <returns> flag </returns>
     public static bool ScanAllMod(
         out List<KeyValuePair<string, string>> modNameAtModPath,
         out List<KeyValuePair<string, JObject>> modNameAtModConfig
@@ -66,11 +67,9 @@ public static class LoadingModConfig
 
         foreach (var itemConfig in itemConfigs)
         {
-            var fullPath = Path.GetFullPath(Path.Combine(modPath, itemConfig.ToString()));
-
-            if (!fullPath.StartsWith(modPath, StringComparison.OrdinalIgnoreCase))
+            if (!PluginPath.GetModFilePath(modPath, itemConfig.ToString(), out var fullPath))
             {
-                Plugin.Logger.LogWarning($"ItemConfig path escapes mod directory: {itemConfig}");
+                Plugin.Logger.LogWarning($"Invalid ItemConfig path: {itemConfig}");
                 continue;
             }
 
@@ -115,14 +114,15 @@ public static class LoadingModConfig
     {
         flag = false;
 
-        var configPath = Path.Combine(modPath, "config.json");
+        if (!PluginPath.GetModFilePath(modPath, "config.json", out var configPath))
+        {
+            return null;
+        }
 
         try
         {
-            var result = !File.Exists(configPath)
-                ? null
-                : JObject.Parse(File.ReadAllText(configPath));
-            flag = result != null;
+            var result = JObject.Parse(File.ReadAllText(configPath!));
+            flag = true;
             return result;
         }
         catch (Exception exception)
